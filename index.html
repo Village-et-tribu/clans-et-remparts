@@ -638,7 +638,7 @@ function moveVillage(tx,ty){const err=$('#mv_err');err.textContent='';if(!(s.inv
  const m=myW();if(m.wx===x&&m.wy===y){err.textContent='Ton village est déjà sur cette case.';return}
  if((players||[]).some(p=>p.id!==uidP&&+p.wx===x&&+p.wy===y)){err.textContent='Cette case est déjà prise par un autre joueur.';return}
  if(s.mv.length||s.inc.length){err.textContent='Attends que tes troupes soient rentrées et qu’aucune attaque ne soit en cours.';return}
- const a=AW();a.wx=x;a.wy=y;saveAcct();s.inv.move=0;ui.empty=null;ui.mc={x,y};pushPlayer(true);save();renderAll();toast(`Village déménagé en ${WOFF+x}|${WOFF+y}`)}
+ const a=AW(),dx=x-m.wx,dy=y-m.wy;s.V.forEach(v=>{v.x-=dx;v.y-=dy});a.wx=x;a.wy=y;saveAcct();s.inv.move=0;ensureBarbs();ui.empty=null;ui.mc={x,y};pushPlayer(true);save();renderAll();toast(`Village déménagé en ${WOFF+x}|${WOFF+y}`)}
 function useItem(k){if(!(s.inv&&s.inv[k]>0))return;const it=ITEMS[k],w=C();
  if(k==='chest'){accrue(now());const ch=s.chest||[0,0,0],cap=capS(w);let got=[0,0,0];w.res=w.res.map((x,i)=>{const a=Math.min(Math.max(0,cap-x),ch[i]);got[i]=a;return x+a});s.chest=ch.map((x,i)=>x-got[i]);if(sumv(s.chest)<=0){s.chest=[0,0,0];s.inv.chest=0}toast(sumv(got)?`Coffre ouvert : +${f0(got[0])} bois, +${f0(got[1])} argile, +${f0(got[2])} fer${s.inv.chest?' · il en reste dans le coffre':''}`:'Ton Entrepôt est plein : fais de la place avant d’ouvrir le coffre');renderAll();return}
  if(it.p){s.my.forEach(v=>{const cap=capS(v),add=Math.round(cap*it.p);v.res=v.res.map(x=>Math.max(x,Math.min(cap,x+add)))});toast(`${it.n} utilisé dans tes ${s.my.length} village(s)`)}
@@ -870,7 +870,7 @@ const COLS=['#c2412d','#3d6fb5','#3f7a2c','#7a3fb0','#e2a93b'];
 function saveAcct(){if(acct&&akey)accts[akey]=acct;try{localStorage.setItem(AKS,JSON.stringify(accts));localStorage.setItem(SKS,akey||'')}catch(e){}}
 function loadSave(){let o=null;try{o=JSON.parse(localStorage.getItem(gkey()))}catch(e){}o=prep(o);if(!o||o.v!==2){s=newGame();return s}s=o;loadT=now();if(loadT-s.t>43200)s.t=loadT-43200;offline=true;advance(loadT);offline=false;ensureBarbs();return s}
 const BN2=['Hameau','Moulin','Ferme','Bourg','Gué','Clairière','Tour','Pont','Val','Roc','Bois','Mare','Colline','Combe','Lande'];
-function ensureBarbs(){if(!s)return;const want=Math.min(45,14+Math.floor(pts()/300));let n=s.V.filter(v=>v.type==='barb').length,tries=0;
+function ensureBarbs(){if(!s)return;const want=Math.min(45,14+Math.floor(pts()/300));let n=s.V.filter(v=>v.type==='barb'&&Math.hypot(v.x-5,v.y-5)<=11).length,tries=0;
  const taken=new Set([...s.V.map(v=>v.x+','+v.y),...s.my.map(w=>w.x+','+w.y)]);
  while(n<want&&tries++<400){const a=Math.random()*Math.PI*2,d=1.6+Math.random()*(5+Math.min(5,n/6)),x=Math.round(5+Math.cos(a)*d),y=Math.round(5+Math.sin(a)*d);if(taken.has(x+','+y))continue;taken.add(x+','+y);
   const lv=Math.max(1,Math.min(6,Math.round(d*0.8+Math.random()-0.5)));s.V.push(mkV('b'+uid(),[x,y],'barb',BN2[Math.floor(Math.random()*BN2.length)]+' '+(n+1),lv));n++;dirty=true}}
