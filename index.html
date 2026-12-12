@@ -218,7 +218,7 @@ th,td{padding:5px 8px;border-bottom:1px solid var(--line);text-align:right;white
 
 <script>
 {
-const SPT=1.5,KEY='clans-remparts-v1';
+const SPT=1.5,KEY='clans-remparts-v1';const SPC=u=>{const ks=Object.keys(u||{}).filter(k=>u[k]>0);if(SPD>1)return ks.length?Math.max(...ks.map(k=>U[k].s))*SPT:0;return(u&&u.noble>0)?600:360};
 const B={
 hq:{n:'Grande Salle',c:[75,65,70],f:[1.252,1.275,1.24],pb:10,pf:1.17,t:20,max:30,d:'Le cœur du village : accélère toutes les constructions.'},
 wood:{n:'Bûcheron',c:[50,60,40],f:[1.25,1.275,1.245],pb:5,pf:1.155,t:12,max:30,d:'Produit du bois.'},
@@ -374,7 +374,7 @@ function doInc(m,t){s.inc=s.inc.filter(x=>x!==m);const a=s.ai[m.ai],w=MY(m.to)||
 function aiLaunch(a,t){if(offline){a.next=loadT+240+Math.random()*180;return}
  const i=s.ai.indexOf(a),v=VV(a.vid);if(!v){a.dead=true;return}const w=s.my[Math.floor(Math.random()*s.my.length)],m=(t-s.t0)/60,f=(0.7+Math.random()*0.5)*(1+pts()/1500);
  const u={axe:Math.round((5+m)*f),spear:Math.round(m*0.3*f),light:m>14?Math.round((m-14)*0.3*f):0};for(const k in u)if(!u[k])delete u[k];
- const tr=Math.max(...Object.keys(u).map(k=>U[k].s))*dxy(v,w)*SPT;
+ const tr=SPC(u)*dxy(v,w);
  s.inc.push({id:uid(),ai:i,to:w.id,u,at:t+tr});a.next=t+360+Math.random()*300;toast(`Attaque de ${a.name} sur ${w.name} dans ${dur(tr)} !`)}
 
 function whyB(w,b){const tl=tlv(w,b);if(tl>=B[b].max)return'Niveau maximum atteint';const r=B[b].req||{};for(const k in r)if(w.lvl[k]<r[k])return`Nécessite ${B[k].n} niveau ${r[k]}`;
@@ -390,7 +390,7 @@ function palCount(){let n=0;s.my.forEach(w=>{n+=w.u.paladin||0;w.rq.forEach(q=>{
 function recLock(w,k){const u=U[k];if(w.lvl[u.b]<u.req)return`Nécessite ${B[u.b].n} niveau ${u.req}`;if(u.rc&&tlvl(w.tech,k)<1)return'À rechercher d’abord à la Forge';if(u.uniq&&palCount()>=1)return'Tu as déjà un paladin';if(u.c.some(x=>x>capS(w)))return'Entrepôt trop petit pour ce coût';return''}
 function recruit(k,src){const w=C(),el=(src&&src.closest('.urow')&&src.closest('.urow').querySelector('input'))||$('#r_'+k),n=Math.floor(+(el&&el.value)||0);if(recLock(w,k))return;if(n<1)return toast('Indique un nombre de soldats');if(n>recMax(w,k))return toast('Pas assez de ressources ou de place à la ferme');
  const u=U[k];w.res=w.res.map((x,i)=>x-u.c[i]*n);const per=u.t*0.94**(w.lvl[u.b]-1)*(1-fb(w,'rec'));w.rq.push({u:k,n,per,next:rqHead(w,u.b)?0:now()+per});el.value='';s.fl.rec=1;renderAll();toast(`${n} × ${u.n} en formation`)}
-const travel=(u,a,b)=>Math.max(...Object.keys(u).map(k=>U[k].s))*dxy(a,b)*SPT;
+const travel=(u,a,b)=>SPC(u)*dxy(a,b);
 function pickAtt(){const w=C(),u={};UK.forEach(k=>{const el=$('#a_'+k);if(!el)return;const n=Math.max(0,Math.min(w.u[k]||0,Math.floor(+el.value||0)));if(n)u[k]=n});return u}
 function sendAtt(){const w=C(),v=PL(ui.sel);if(!v||v===w)return;const u=pickAtt();if(!Object.keys(u).length)return toast('Choisis au moins une troupe');
  const own=!!MY(v.id),t=now(),tr=travel(u,w,v);for(const k in u)w.u[k]-=u[k];s.mv.push({id:uid(),k:own?'sup':'att',cb:($('#cat_b')||{}).value||'hq',from:w.id,tech:{...w.tech},fa:(1+fb(w,'att'))*(u.paladin?palAttF():1),fl:1+fb(w,'loot'),v:v.id,u,st:t,at:t+tr,loot:[0,0,0]});
@@ -593,7 +593,7 @@ const UICO={archer:'<path d="M12 6c14 6 14 22 0 28" stroke="#8a5a2b" stroke-widt
 const uico=k=>`<svg viewBox="0 0 40 40" class="uico" aria-hidden="true">${UICO[k]}</svg>`;
 function rpTarget(){const x=Math.round(+($('#rp_x')||{}).value),y=Math.round(+($('#rp_y')||{}).value);if(!Number.isFinite(x)||!Number.isFinite(y)||!$('#rp_x').value||!$('#rp_y').value)return null;return ents().find(e=>e.x===x-WOFF&&e.y===y-WOFF)||{none:1,x:x-WOFF,y:y-WOFF}}
 function updRP(){const o=$('#rp_t');if(!o)return;const e=rpTarget(),w=C(),[mx,my]=toW(w.x,w.y);if(!e){o.textContent='Indique les coordonnées de la cible, par exemple '+wc(mx+2,my+1)+'.';return}if(e.none){o.textContent='Aucun village à ces coordonnées.';return}
- const u=pickAtt(),d=Math.max(1,Math.hypot(e.x-mx,e.y-my)),tr=Object.keys(u).length?dur(Math.max(...Object.keys(u).map(k=>U[k].s))*d*SPT):null;
+ const u=pickAtt(),d=Math.max(1,Math.hypot(e.x-mx,e.y-my)),tr=Object.keys(u).length?dur(SPC(u)*d):null;
  o.textContent=`${e.k==='pl'?'Village de '+e.pseudo:e.k==='mine'?'Ton village':'Village barbare'} : ${e.name} · ${d.toFixed(1)} cases${tr?' · trajet '+tr:''}`}
 function pRP(){const w=C(),[mx,my]=toW(w.x,w.y);return`<form class="card" id="rpf" onsubmit="return false"><h3>Point de ralliement</h3><p class="mut" style="margin:0 0 10px">Envoie des troupes depuis <b>${esc(w.name)}</b> (${wc(mx,my)}) vers des coordonnées.</p>
  <div class="rpgrid">${UK.map(k=>`<div class="rpu" title="${U[k].n}">${uico(k)}<input id="a_${k}" type="number" inputmode="numeric" min="0" max="${w.u[k]||0}" placeholder="0" aria-label="${U[k].n}" ${w.u[k]?'':'disabled'}><button type="button" class="rpc" data-all="${k}" ${w.u[k]?'':'disabled'}>(${f0(w.u[k]||0)})</button></div>`).join('')}</div>
@@ -714,7 +714,7 @@ function pB(){const w=C();let o=s.fl.win?`<div class="card winc"><h3>Victoire !<
  return o+BK.map(b=>{const l=w.lvl[b],tl=tlv(w,b),why=whyB(w,b),mx=tl>=B[b].max;return`<div class="card brow" id="b_${b}"><svg class="thumb" data-b="${b}" viewBox="-60 -74 120 84" aria-hidden="true"><ellipse cx="0" cy="-4" rx="52" ry="16" class="fdirt"/>${drawB(b,Math.max(1,l),false,1)}</svg><div><h3 data-b="${b}" class="tl">${B[b].n}<span class="lv">niv. ${l}${tl>l?' → '+tl:''}</span></h3><p class="mut">${B[b].d} ${effect(w,b)}</p>${mx?'':resLine(cost(b,tl),w)+`<p class="mut">Durée ${dur(btime(w,b,tl))}</p>`}</div><button class="btn" data-build="${b}" ${why?'disabled':''}>${l||tl?'Niveau '+(tl+1):'Construire'}</button><p class="why" data-why="${b}">${why}</p></div>`}).join('')}
 function unitFiche(k){const u=U[k],w=C(),l=tlvl(w.tech,k),sp=u.k?u.k:0;const st=m=>[u.a,u.d,u.dc,u.da].map(x=>Math.round(x*m));
  const cur=st(tm(w.tech,k));let o=`<div class="card ufiche"><div class="sha" style="margin:0 0 8px"><button class="mini" data-act="ufback">← Toutes les unités</button></div><div class="fhd">${uico(k)}<div><h3>${u.n}</h3><p class="mut" style="margin:0">${l?'Niveau technologique '+l:'Pas encore recherché'}</p></div></div><p>${u.i}</p>
- <div class="scroll"><table class="utab"><thead><tr><th>Coûts</th><th>Population</th><th>Vitesse</th><th>Transport</th></tr></thead><tbody><tr><td>${resLine(u.c)}</td><td>${u.p}</td><td>${dur(u.s*SPT)} par case</td><td>${sp}</td></tr></tbody></table></div>
+ <div class="scroll"><table class="utab"><thead><tr><th>Coûts</th><th>Population</th><th>Vitesse</th><th>Transport</th></tr></thead><tbody><tr><td>${resLine(u.c)}</td><td>${u.p}</td><td>${dur(SPD>1?u.s*SPT:u===U.noble?600:360)} par case</td><td>${sp}</td></tr></tbody></table></div>
  <h4 class="uh">Statistiques de combat</h4><table class="utab"><tbody>${[['Force d’attaque',cur[0]],['Défense générale',cur[1]],['Défense de cavalerie',cur[2]],['Défense archers',cur[3]]].map(([n,v])=>`<tr><td style="text-align:left">${n}</td><td>${v}</td></tr>`).join('')}</tbody></table>
  <p class="mut" style="font-size:14px;margin:6px 0">Type d’attaque : ${u.ty==='c'?'cavalerie':u.ty==='a'?'archers':'infanterie'}. Formation : ${B[u.b].n} niveau ${u.req}.</p>`;
  if(u.sp)o+=`<h4 class="uh">Capacités spéciales</h4><ul class="usp">${u.sp.map(x=>`<li>${x}</li>`).join('')}</ul>`;
@@ -1006,9 +1006,9 @@ function pW(){if(cloud)ensurePlayers();const me=me0();
  const list=(players||[]).filter(p=>p.id!==uidP&&p.wx!=null).map(p=>({p,d:me?Math.hypot(me.wx-p.wx,me.wy-p.wy):0})).sort((a,b)=>a.d-b.d).slice(0,20);
  o+=`<div class="card"><h3>Joueurs proches</h3>${!players?'<p class="mut">Chargement…</p>':!list.length?'<p class="mut">Aucun autre joueur pour l’instant. Partage le lien du jeu pour que tes amis te rejoignent.</p>':list.map(({p,d})=>`<div class="q"><span><b>${esc(String(p.pseudo||'?'))}</b> <span class="mut">${f0(+p.pts||0)} pts · ${d.toFixed(1)} cases</span></span><button class="mini" data-wp="${esc(p.id)}">Voir</button></div>`).join('')}</div>`;return o}
 function sendPvp(){const p=(players||[]).find(x=>x.id===ui.wsel),me=me0();if(!p||!me||!canPvp())return;if((+p.pts||0)<200)return toast('Ce joueur est protégé');if(mateOf(p))return toast('C’est un membre de ta tribu');const w=C(),u=pickAtt();if(!Object.keys(u).length)return toast('Choisis au moins une troupe');
- const t=now(),tr=Math.max(...Object.keys(u).map(k=>U[k].s))*Math.max(1,Math.hypot(me.wx-p.wx,me.wy-p.wy))*SPT;for(const k in u)w.u[k]-=u[k];
+ const t=now(),tr=SPC(u)*Math.max(1,Math.hypot(me.wx-p.wx,me.wy-p.wy));for(const k in u)w.u[k]-=u[k];
  s.mv.push({id:uid(),k:'pvp',cb:($('#cat_b')||{}).value||'hq',from:w.id,to:p.id,vn:String(p.pseudo||'?'),tech:{...w.tech},fa:(1+fb(w,'att'))*(u.paladin?palAttF():1),fl:1+fb(w,'loot'),u,st:t,at:t+tr,loot:[0,0,0]});UK.forEach(k=>{const el=$('#a_'+k);if(el)el.value=''});toast(`Attaque lancée contre ${p.pseudo} : arrivée dans ${dur(tr)}`);renderAll()}
-function updTravelW(){const tt=$('#tt'),p=(players||[]).find(x=>x.id===ui.wsel),me=me0();if(!tt||!p||!me)return;const u=pickAtt();if(!Object.keys(u).length){tt.textContent='Choisis des troupes pour voir la durée du trajet.';return}let a=0;for(const k in u)a+=u[k]*U[k].a*tm(C().tech,k);tt.textContent=`Trajet ${dur(Math.max(...Object.keys(u).map(k=>U[k].s))*Math.max(1,Math.hypot(me.wx-p.wx,me.wy-p.wy))*SPT)} · attaque ${f0(a)}`}
+function updTravelW(){const tt=$('#tt'),p=(players||[]).find(x=>x.id===ui.wsel),me=me0();if(!tt||!p||!me)return;const u=pickAtt();if(!Object.keys(u).length){tt.textContent='Choisis des troupes pour voir la durée du trajet.';return}let a=0;for(const k in u)a+=u[k]*U[k].a*tm(C().tech,k);tt.textContent=`Trajet ${dur(SPC(u)*Math.max(1,Math.hypot(me.wx-p.wx,me.wy-p.wy)))} · attaque ${f0(a)}`}
 const WOFF=500,VW=11,MT=40,ML=30,MB=20;
 function myW(){return me0()||{wx:15,wy:15}}
 const toW=(x,y)=>{const m=myW();return[m.wx-5+x,m.wy-5+y]};
