@@ -467,6 +467,21 @@ function drawB(b,l,busy,nb){let g='';
  if(l&&!nb)g+=`<g transform="translate(26 -${TOP[b]-8})"><circle r="8.5" fill="#2a1c11" stroke="#e9b44c" stroke-width="1.5"/><text y="4" text-anchor="middle" class="lvt">${l}</text></g>`;return g}
 const POS={statue:[205,186],garage:[252,268],forge:[350,198],iron:[82,90],farm:[332,92],academy:[118,126],hq:[208,116],barracks:[302,150],wood:[58,178],store:[138,236],stable:[296,238],clay:[78,268]};
 const PCTR=[205,182];
+const DOOR={hq:[196,105],academy:[109,119],iron:[61,91],wood:[51,172],store:[124,227],clay:[73,263],barracks:[291,139],farm:[323,86],forge:[341,190],stable:[288,224],garage:[243,258]};
+const pEdge=(x,y,k)=>{const dx=(x-205)/84,dy=(y-182)/44,n=Math.hypot(dx,dy)||1;return[205+dx/n*84*(k||.97),182+dy/n*44*(k||.97)]};
+const RTGT={clay:()=>[101,233]};const RSEG={};
+['hq','academy','iron','wood','barracks','forge','stable','garage','clay'].forEach(b=>{const[x,y]=DOOR[b],s=[x-1,y+1],c1=[x-12,y+7],e=RTGT[b]?RTGT[b]():pEdge(x,y),c2=[e[0]+(c1[0]-e[0])*.4,e[1]+(c1[1]-e[1])*.4];RSEG[b]=[s,c1,c2,e]});
+RSEG.garage=[[242,259],[231,265],[214,264],[206,262]];
+const RMAN={store:'M123 228C111 236 92 230 95 211C97 196 110 182 124 179',farm:'M322 87C312 93 285 92 267 104C255 112 252 128 252 146'};const STORE_R='C110 182 97 196 95 211C92 230 111 236 123 228';
+const segD=q=>`M${q[0].join(' ')}C${q[1].join(' ')} ${q[2].join(' ')} ${q[3].join(' ')}`,segR=q=>`C${q[2].join(' ')} ${q[1].join(' ')} ${q[0].join(' ')}`;
+function roadsD(W){return Object.keys(RSEG).filter(b=>!W||W.lvl[b]>0).map(b=>segD(RSEG[b].map(p=>p.map(v=>+v.toFixed(1))))).join('')+Object.keys(RMAN).filter(b=>!W||W.lvl[b]>0).map(b=>RMAN[b]).join('')+'M205 224Q204 268 206 310'}
+const ROADS=roadsD(null);
+function roadSvg(W){const hq=(W&&W.lvl.hq)||1,t=hq>=20?2:hq>=10?1:0,c=PCTR,ROADS=roadsD(W);
+ if(t===0)return`<ellipse cx="${c[0]}" cy="${c[1]}" rx="84" ry="44" class="fdirt"/><path class="fpath" d="${ROADS}"/><ellipse cx="${c[0]}" cy="${c[1]}" rx="58" ry="28" class="fdirt2"/>`;
+ if(t===1)return`<ellipse cx="${c[0]}" cy="${c[1]}" rx="84" ry="44" class="fdirt"/><ellipse cx="${c[0]}" cy="${c[1]}" rx="84" ry="44" fill="none" stroke="#9a9284" stroke-width="2.2" stroke-dasharray=".1 5" stroke-linecap="round"/><path d="${ROADS}" stroke="#bfae88" stroke-width="8" fill="none" stroke-linecap="round"/><path d="${ROADS}" stroke="#8f8676" stroke-width="2.4" stroke-dasharray=".1 4.2" stroke-linecap="round" fill="none" transform="translate(-1.6 -1)"/><path d="${ROADS}" stroke="#a39a88" stroke-width="2" stroke-dasharray=".1 3.6" stroke-linecap="round" fill="none" transform="translate(1.6 1.2)"/><ellipse cx="${c[0]}" cy="${c[1]}" rx="58" ry="28" class="fdirt2"/>`;
+ let rings='';for(let r=80;r>=8;r-=9)rings+=`<ellipse cx="${c[0]}" cy="${c[1]}" rx="${r}" ry="${(r*44/84).toFixed(1)}" fill="none" stroke="#c9c3b6" stroke-width="5" stroke-dasharray="3.2 1.4"/>`;
+ return`<ellipse cx="${c[0]}" cy="${c[1]}" rx="86" ry="46" fill="#7d776c"/><ellipse cx="${c[0]}" cy="${c[1]}" rx="84" ry="44" fill="#a9a397"/>${rings}<path d="${ROADS}" stroke="#7d776c" stroke-width="10" fill="none" stroke-linecap="round"/><path d="${ROADS}" stroke="#a9a397" stroke-width="8" fill="none" stroke-linecap="round"/><path d="${ROADS}" stroke="#c9c3b6" stroke-width="5.6" stroke-dasharray="2.6 1.3" fill="none"/>`}
+
 function bld(b){const W=C(),[x,y]=POS[b],l=W.lvl[b],sc=0.82+Math.min(l,20)*0.012;
  return`<g class="bd" data-b="${b}" role="button" tabindex="0" aria-label="${B[b].n}, niveau ${l}"><g transform="translate(${x} ${y}) scale(${sc.toFixed(3)})"><rect x="-40" y="-${TOP[b]+6}" width="80" height="${TOP[b]+12}" fill="transparent"/>${drawB(b,l,W.bq.some(e=>e.b===b))}</g></g>`}
 function plaque(b){const[x,y]=b==='wall'?[205,292]:POS[b],nm=B[b].n,pw=nm.length*5.4+12;return`<g class="bd" data-b="${b}" transform="translate(${x} ${y+11})"><rect x="${-pw/2}" y="-7" width="${pw}" height="13" rx="3" class="plq"/><text y="3" text-anchor="middle" class="plqt">${nm}</text></g>`}
@@ -540,9 +555,10 @@ function workersSvg(W){let o='';const L=W.lvl;
    <g>${st?'':`<animateTransform attributeName="transform" type="rotate" values="0 4 -6;28 4 -6;28 4 -6;0 4 -6" keyTimes="0;.3;.7;1" dur="5s" begin="${d}s" repeatCount="indefinite"/>`}<path d="M3.6 -6.6l2.6 -4.4" stroke="${c}" stroke-width="3" stroke-linecap="round"/><path d="M5.4 -11.6l3.6 1.2q.8 .8 -.2 1.6l-3.4 -.4z" fill="${c}"/><circle cx="7" cy="-10.6" r=".45" fill="#1a120c"/><path d="M4.6 -12.2l.4 -1.6.8 1.2" fill="${c}"/><path d="M3 -7q.6 -3.4 2.4 -5" stroke="${mane}" stroke-width="1.2" fill="none"/></g></g>`;
   o+=`<g aria-hidden="true" style="pointer-events:none">${fn}${rail(pts[0],pts[1])}${rail(pts[1],pts[2])}${horse(cx-6,cy-1,'#8a5a2b','#3a2416',false,0)}${horse(cx+7,cy+4,'#e8e1d4','#a89f90',true,1.3)}${rail(pts[3],pts[0])}${rail(pts[2],pts[3])}</g>`}
  const H=POS.hq,ST=POS.store;
- if(L.wood)o+=porter(`M${POS.wood[0]+20} ${POS.wood[1]+20}Q${PCTR[0]-30} ${PCTR[1]+20} ${ST[0]+18} ${ST[1]+6}`,12,1,'<path d="M-5 -10h10" stroke="#8a5a2b" stroke-width="2.6" stroke-linecap="round"/>');
- if(L.iron)o+=porter(`M${POS.iron[0]-14} ${POS.iron[1]+12}Q${POS.iron[0]-20} ${ST[1]-60} ${ST[0]-10} ${ST[1]+4}`,15,6,'<rect x="-3" y="-12" width="6" height="3.4" rx="1" fill="#9aa2ad"/>');
- if(L.clay)o+=porter(`M${POS.clay[0]+30} ${POS.clay[1]-6}Q${PCTR[0]-50} ${PCTR[1]+60} ${ST[0]+22} ${ST[1]+10}`,10,3.5,'<rect x="-3" y="-12" width="6" height="3.4" rx="1" fill="#c4683a"/>');
+ const ptr=a=>{const A=RSEG[a];return`M${A[0].join(' ')}C${A[1].join(' ')} ${A[2].join(' ')} ${A[3].join(' ')}${a==='wood'?'L124 179':'Q132 168 124 179'}${STORE_R}`};
+ if(L.wood)o+=porter(ptr('wood'),12,1,'<path d="M-5 -10h10" stroke="#8a5a2b" stroke-width="2.6" stroke-linecap="round"/>');
+ if(L.iron)o+=porter(ptr('iron'),16,6,'<rect x="-3" y="-12" width="6" height="3.4" rx="1" fill="#9aa2ad"/>');
+ if(L.clay){const A=RSEG.clay;o+=porter(`M${A[0].join(' ')}C${A[1].join(' ')} ${A[2].join(' ')} ${A[3].join(' ')}C98 236 111 236 123 228`,8,3.5,'<rect x="-3" y="-12" width="6" height="3.4" rx="1" fill="#c4683a"/>')}
  return o}
 
 function dayMode(){try{return localStorage.getItem('cr-daymode')||'auto'}catch(e){return'auto'}}
@@ -564,9 +580,7 @@ function torchPosts(){return TORCH.map(([x,y])=>`<g aria-hidden="true" style="po
 let lastDK=-1;
 function renderScene(){const W=C();let o=`<rect width="400" height="310" class="fgr"/>`+BLOBS.map(([x,y,r])=>`<ellipse cx="${x}" cy="${y}" rx="${r}" ry="${r*.55}" class="fgr2"/>`).join('');
  o+=`<path d="M8 62l14-18 20-6 18 10-6 16-24 6z" fill="#9a9284"/><path d="M22 44l20-6 18 10-20 4z" fill="#b8b0a2"/><path d="M98 62l10-10 16 4 2 10-16 4z" fill="#9a9284"/>`;
- o+=`<ellipse cx="${PCTR[0]}" cy="${PCTR[1]}" rx="84" ry="44" class="fdirt"/>`;
- o+=`<path class="fpath" d="${Object.keys(POS).map(b=>`M${PCTR[0]} ${PCTR[1]}Q${(PCTR[0]+POS[b][0])/2+12} ${(PCTR[1]+POS[b][1])/2+10} ${POS[b][0]} ${POS[b][1]+4}`).join('')}M205 182L205 310"/>`;
- o+=`<ellipse cx="${PCTR[0]}" cy="${PCTR[1]}" rx="58" ry="28" class="fdirt2"/>`;
+ o+=roadSvg(W);
  
  o+=`<g transform="translate(246 178)" class="bd" data-act="rally" role="button" aria-label="Point de ralliement"><rect x="-22" y="-40" width="46" height="48" fill="transparent"/>
 <ellipse cx="2" cy="2" rx="21" ry="7" fill="#c9a46a" opacity=".55"/>
