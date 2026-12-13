@@ -1,0 +1,131 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function isAdmin() { return signedIn() && request.auth.token.email == '6761646f706978@joueurs.clans-remparts.game'; }
+    function isMe(uid) { return signedIn() && request.auth.uid == uid; }
+    // Sitting : un joueur peut garder le compte d'un autre pendant une durée limitée
+    function sitter(uid) { return signedIn() && exists(/databases/$(database)/documents/sit/$(uid))
+      && get(/databases/$(database)/documents/sit/$(uid)).data.sitter == request.auth.uid
+      && get(/databases/$(database)/documents/sit/$(uid)).data.until > request.time.toMillis(); }
+    function meOrSit(uid) { return isMe(uid) || sitter(uid); }
+
+    // Mondes (créés par l'admin)
+    match /config/{doc} {
+      allow read: if signedIn();
+      allow write: if isAdmin();
+    }
+    // Cadeaux de l'admin
+    match /gifts/{uid} {
+      allow read: if signedIn();
+      allow write: if isAdmin();
+    }
+    // Fiche publique de chaque joueur
+    match /players/{uid} {
+      allow read: if signedIn();
+      allow create, update: if meOrSit(uid) || isAdmin();
+      allow delete: if isMe(uid) || isAdmin();
+    }
+    // Attaques envoyées par chaque joueur
+    match /hits/{uid} {
+      allow read: if signedIn();
+      allow write: if meOrSit(uid);
+    }
+    // Tribus (une par chef)
+    match /tribes/{uid} {
+      allow read: if signedIn();
+      allow write: if isMe(uid);
+    }
+    // Sauvegardes privées
+    match /data/users/{uid}/{doc} {
+      allow read, write: if isMe(uid) || ((sitter(uid) || isAdmin()) && doc.matches('save.*'));
+    }
+    // Messages entre joueurs
+    match /mail/{id} {
+      allow read: if signedIn() && (resource.data.to == request.auth.uid || resource.data.from == request.auth.uid);
+      allow create: if signedIn() && request.resource.data.from == request.auth.uid
+        && request.resource.data.body is string && request.resource.data.body.size() <= 1500
+        && request.resource.data.subj is string && request.resource.data.subj.size() <= 60;
+      allow delete: if signedIn() && (resource.data.to == request.auth.uid || resource.data.from == request.auth.uid);
+    }
+    // Pseudos réservés (un pseudo = un seul compte)
+    match /names/{n} {
+      allow read: if signedIn();
+      allow create: if signedIn() && request.resource.data.uid == request.auth.uid;
+      allow delete: if signedIn() && resource.data.uid == request.auth.uid;
+    }
+    // Envois de ressources entre joueurs
+    match /trade/{id} {
+      allow read: if signedIn() && (resource.data.to == request.auth.uid || resource.data.from == request.auth.uid || sitter(resource.data.to) || sitter(resource.data.from));
+      allow create: if signedIn() && (request.resource.data.from == request.auth.uid || sitter(request.resource.data.from)) && request.resource.data.res is list;
+      allow delete: if signedIn() && (resource.data.to == request.auth.uid || resource.data.from == request.auth.uid || sitter(resource.data.to) || sitter(resource.data.from));
+    }
+    // Offres du marché
+    match /offers/{id} {
+      allow read: if signedIn();
+      allow create: if signedIn() && request.resource.data.from == request.auth.uid;
+      allow delete: if signedIn() && resource.data.from == request.auth.uid;
+      allow update: if signedIn() && (resource.data.from == request.auth.uid
+        || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['n'])
+            && request.resource.data.n < resource.data.n && request.resource.data.n >= 0));
+    }
+    // Attaques en approche (prévient le défenseur)
+    match /inc/{id} {
+      allow read: if signedIn() && (resource.data.to == request.auth.uid || resource.data.from == request.auth.uid || sitter(resource.data.to) || sitter(resource.data.from));
+      allow create: if signedIn() && (request.resource.data.from == request.auth.uid || sitter(request.resource.data.from));
+      allow delete: if signedIn() && (resource.data.to == request.auth.uid || resource.data.from == request.auth.uid || sitter(resource.data.to) || sitter(resource.data.from));
+    }
+    // Forum des tribus
+    match /forum/{id} {
+      allow read: if signedIn();
+      allow create: if signedIn() && request.resource.data.from == request.auth.uid
+        && request.resource.data.tribe is string
+        && request.resource.data.body is string && request.resource.data.body.size() <= 1500
+        && request.resource.data.title is string && request.resource.data.title.size() <= 60;
+      allow delete: if signedIn() && (resource.data.from == request.auth.uid || resource.data.chief == request.auth.uid);
+    }
+    // Soutiens entre membres d'une tribu (troupes stationnées)
+    match /sup/{id} {
+      allow read: if signedIn();
+      allow create: if signedIn() && (request.resource.data.from == request.auth.uid || sitter(request.resource.data.from)) && request.resource.data.u is map;
+      allow update: if signedIn() && (meOrSit(resource.data.from) || meOrSit(resource.data.to))
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['u','back']);
+      allow delete: if signedIn() && (meOrSit(resource.data.from) || meOrSit(resource.data.to));
+    }
+    // Chat en direct des tribus
+    match /chat/{id} {
+      allow read: if signedIn();
+      allow create: if signedIn() && request.resource.data.from == request.auth.uid
+        && request.resource.data.tribe is string
+        && request.resource.data.txt is string && request.resource.data.txt.size() <= 300;
+      allow delete: if signedIn() && resource.data.from == request.auth.uid;
+    }
+    // Sitting : qui garde mon compte
+    match /sit/{uid} {
+      allow read: if signedIn();
+      allow create, update: if isMe(uid) && request.resource.data.sitter is string
+        && request.resource.data.until is number && request.resource.data.until <= request.time.toMillis() + 1209600000;
+      allow delete: if isMe(uid) || (signedIn() && resource.data.sitter == request.auth.uid);
+    }
+    // Achats de pièces (liens de paiement Stripe, validés par l'admin)
+    match /orders/{id} {
+      allow read: if signedIn() && (resource.data.uid == request.auth.uid || isAdmin());
+      allow create: if signedIn() && request.resource.data.uid == request.auth.uid
+        && request.resource.data.status == 'wait' && request.resource.data.coins is number;
+      allow update, delete: if isAdmin();
+    }
+    // Codes cadeaux : chaque compte peut utiliser un code une seule fois
+    match /codeuse/{id} {
+      allow read: if signedIn();
+      allow create: if signedIn() && request.resource.data.uid == request.auth.uid
+        && id == request.resource.data.code + '_' + request.auth.uid;
+      allow delete: if isAdmin();
+    }
+    // Signalements de messages (lus et classés par l'admin)
+    match /reports/{id} {
+      allow create: if signedIn() && request.resource.data.from == request.auth.uid
+        && request.resource.data.text is string && request.resource.data.text.size() <= 300;
+      allow read, delete: if isAdmin();
+    }
+  }
+}
