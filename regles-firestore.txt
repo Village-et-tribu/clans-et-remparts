@@ -35,6 +35,11 @@ service cloud.firestore {
     match /tribes/{uid} {
       allow read: if signedIn();
       allow write: if isMe(uid);
+      // Les membres avec un rôle (bras droit, diplomate, recruteur) peuvent modifier la tribu,
+      // sans changer le chef ni la liste des rôles
+      allow update: if signedIn() && request.auth.uid in resource.data.get('mods', [])
+        && request.resource.data.founder == resource.data.founder
+        && request.resource.data.get('mods', []) == resource.data.get('mods', []);
     }
     // Sauvegardes privées
     match /data/users/{uid}/{doc} {
@@ -82,7 +87,11 @@ service cloud.firestore {
         && request.resource.data.tribe is string
         && request.resource.data.body is string && request.resource.data.body.size() <= 1500
         && request.resource.data.title is string && request.resource.data.title.size() <= 60;
-      allow delete: if signedIn() && (resource.data.from == request.auth.uid || resource.data.chief == request.auth.uid);
+      allow delete: if signedIn() && (resource.data.from == request.auth.uid || resource.data.chief == request.auth.uid
+        || request.auth.uid in get(/databases/$(database)/documents/tribes/$(resource.data.chief)).data.get('mods', []));
+      allow update: if signedIn() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['pin'])
+        && (resource.data.chief == request.auth.uid
+          || request.auth.uid in get(/databases/$(database)/documents/tribes/$(resource.data.chief)).data.get('mods', []));
     }
     // Soutiens entre membres d'une tribu (troupes stationnées)
     match /sup/{id} {
