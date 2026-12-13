@@ -478,10 +478,10 @@ const BD={
 </g>`,
  garage:()=>ctr(44,26,house(44,26,14,12,'#6b4a2c','#4a311b',{bigdoor:1,cl:'#d8c9a8',cr:'#b3a27e'})+`<g transform="translate(-34 2)"><path d="M-6 0h22" stroke="#6b4423" stroke-width="5" stroke-linecap="round"/><circle cx="17" cy="0" r="3.4" fill="#9aa3ad"/><circle cx="-2" cy="4" r="2.2" fill="#3a2414"/><circle cx="10" cy="4" r="2.2" fill="#3a2414"/></g>`),
  academy:()=>ctr(34,26,house(34,26,16,12,'#4a6a9a','#33507a')+blk(12,-6,0,10,10,36,'#e6dcc6','#c2b597')+spire(12,-6,36,10,10,14,'#4a6a9a','#33507a')+flag(7,-11,50,'#e9b44c')),
- watch:()=>ctr(18,14,blk(0,0,0,14,14,46,'#a89a86','#8a7d6a')+blk(-2,-2,46,18,18,8,'#7a5a36','#5e4428')+spire(-2,-2,54,18,18,14,'#a33a2a','#7a2a1e')+blk(14,4,0,10,8,12,'#a89a86','#8a7d6a')),
+ watch:()=>ctr(18,14,blk(0,0,0,13,13,34,'#a89a86','#8a7d6a')+blk(-2,-2,34,17,17,7,'#7a5a36','#5e4428')+spire(-2,-2,41,17,17,12,'#a33a2a','#7a2a1e')+blk(13,4,0,9,7,10,'#a89a86','#8a7d6a')),
  church:()=>ctr(30,20,house(30,20,15,12,'#7a4a8a','#5a3468',{cl:'#efe8d8',cr:'#cfc6b2'})+blk(6,-2,0,10,10,34,'#efe8d8','#cfc6b2')+spire(6,-2,34,10,10,16,'#7a4a8a','#5a3468')+(()=>{const[x,y]=Pa(1,-7,52);return`<path d="M${x.toFixed(1)} ${(y-9).toFixed(1)}v10M${(x-3.5).toFixed(1)} ${(y-5.5).toFixed(1)}h7" stroke="#e9b44c" stroke-width="1.8" stroke-linecap="round"/>`})()),
  wall:()=>{let g='';for(let i=0;i<10;i++){const[x,y]=Pa(30-i*7,0,0);g+=stake(x,y,16)}return`<g transform="translate(-6 0)">${g}</g>`}};
-const TOP={watch:70,church:64,statue:48,garage:42,forge:38,hq:60,barracks:44,stable:34,store:50,wood:32,clay:26,iron:36,farm:38,academy:66,wall:22};
+const TOP={watch:58,church:64,statue:48,garage:42,forge:38,hq:60,barracks:44,stable:34,store:50,wood:32,clay:26,iron:36,farm:38,academy:66,wall:22};
 function drawB(b,l,busy,nb){let g='';
  if(!l)g+=`<path d="M${P(14,14,0)}L${P(-14,14,0)}L${P(-14,-14,0)}L${P(14,-14,0)}Z" class="plot"/><path d="M-10 -6l7-10M3 -6l7-10" stroke="#8a6a44" stroke-width="2.2" stroke-linecap="round"/>`;
  else g+=BD[b]();
@@ -506,7 +506,7 @@ function roadSvg(W){const hq=(W&&W.lvl.hq)||1,t=hq>=20?2:hq>=10?1:0,c=PCTR,ROADS
 
 function bld(b){const W=C(),[x,y]=POS[b],l=W.lvl[b],sc=0.82+Math.min(l,20)*0.012;
  return`<g class="bd" data-b="${b}" role="button" tabindex="0" aria-label="${B[b].n}, niveau ${l}"><g transform="translate(${x} ${y}) scale(${sc.toFixed(3)})"><rect x="-40" y="-${TOP[b]+6}" width="80" height="${TOP[b]+12}" fill="transparent"/>${drawB(b,l,W.bq.some(e=>e.b===b))}</g></g>`}
-function plaque(b){const[x,y]=b==='wall'?[205,292]:POS[b],nm=B[b].n,pw=nm.length*5.4+12;return`<g class="bd" data-b="${b}" transform="translate(${x} ${y+11})"><rect x="${-pw/2}" y="-7" width="${pw}" height="13" rx="3" class="plq"/><text y="3" text-anchor="middle" class="plqt">${nm}</text></g>`}
+function plaque(b){const[x0,y]=b==='wall'?[205,292]:POS[b],x=x0+(b==='watch'?8:0),nm=B[b].n,pw=nm.length*5.4+12;return`<g class="bd" data-b="${b}" transform="translate(${x} ${y+11})"><rect x="${-pw/2}" y="-7" width="${pw}" height="13" rx="3" class="plq"/><text y="3" text-anchor="middle" class="plqt">${nm}</text></g>`}
 function stakes(front){const L=C().lvl.wall;if(!L)return'';let g='';const n=240,h=8+L*0.6,cx=205,cy=168,rx=193,ry=136,SE=a=>{const c=Math.cos(a),s=Math.sin(a),e=0.5;return[cx+rx*Math.sign(c)*Math.abs(c)**e,cy+ry*Math.sign(s)*Math.abs(s)**e]},gx0=cx,gate=a=>{const[x,y]=SE(a);return y>cy&&Math.abs(x-gx0)<17};
  const pts=[];{let px=null,py=null,acc=0;const M=3000;for(let i=0;i<M;i++){const a=i/M*Math.PI*2,[x,y]=SE(a);if(px!==null)acc+=Math.hypot(x-px,y-py);px=x;py=y;if(acc>=6.2||i===0){acc=0;if((Math.sin(a)>0)===front&&!gate(a))pts.push([x,y,a])}}}
  const st=L>=20,tw2=L>=10;pts.sort((p,q)=>p[1]-q[1]);pts.forEach(([x,y],i)=>{g+=st?`<path d="M${(x-3.6).toFixed(1)} ${y.toFixed(1)}v${(-h).toFixed(1)}h7.2v${h.toFixed(1)}z" fill="#b3ab9c" stroke="#8a8274" stroke-width=".5"/>${i%2?'':`<rect x="${(x-2.4).toFixed(1)}" y="${(y-h-3.2).toFixed(1)}" width="4.8" height="3.4" fill="#c4bcad" stroke="#8a8274" stroke-width=".5"/>`}`:`<path d="M${(x-3.4).toFixed(1)} ${y.toFixed(1)}v${(-h).toFixed(1)}l3.4-4 3.4 4v${h.toFixed(1)}z" class="fstake"/><path d="M${(x+1.2).toFixed(1)} ${(y-1).toFixed(1)}v${(-h+2).toFixed(1)}" stroke="#0002" stroke-width="1.2"/>`});
@@ -600,7 +600,7 @@ function nightSvg(W){const hr=hourNow(),d=darkness(hr),wm=warmth(hr);if(d<=0.02&
  return o}
 function torchPosts(){return TORCH.map(([x,y])=>`<g aria-hidden="true" style="pointer-events:none"><ellipse cx="${x}" cy="${y+1}" rx="3" ry="1.2" fill="#0003"/><path d="M${x-1.6} ${y}h3.2" stroke="#2b2b2b" stroke-width="1.4"/><path d="M${x} ${y}v-17" stroke="#2f2f33" stroke-width="1.3"/><path d="M${x} ${y-16}h4.2" stroke="#2f2f33" stroke-width="1"/><path d="M${x+2.2} ${y-16}h3.8l.4 5h-4.6z" fill="#3a3a40"/><rect x="${x+2.6}" y="${y-15.6}" width="3" height="4" fill="#cfc6a8" opacity=".55"/><path d="M${x+1.8} ${y-16.4}l2.3 -1.8 2.3 1.8z" fill="#2f2f33"/></g>`).join('')}
 let lastDK=-1;
-function renderScene(){const W=C();if(churchOn())POS.church=[160,62];else delete POS.church;POS.watch=[356,266];let o=`<rect width="400" height="310" class="fgr"/>`+BLOBS.map(([x,y,r])=>`<ellipse cx="${x}" cy="${y}" rx="${r}" ry="${r*.55}" class="fgr2"/>`).join('');
+function renderScene(){const W=C();if(churchOn())POS.church=[160,62];else delete POS.church;POS.watch=[354,132];let o=`<rect width="400" height="310" class="fgr"/>`+BLOBS.map(([x,y,r])=>`<ellipse cx="${x}" cy="${y}" rx="${r}" ry="${r*.55}" class="fgr2"/>`).join('');
  o+=`<path d="M8 62l14-18 20-6 18 10-6 16-24 6z" fill="#9a9284"/><path d="M22 44l20-6 18 10-20 4z" fill="#b8b0a2"/><path d="M98 62l10-10 16 4 2 10-16 4z" fill="#9a9284"/>`;
  o+=roadSvg(W);
  
