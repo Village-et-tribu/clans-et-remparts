@@ -1353,6 +1353,7 @@ const SFX={click:[[880,.06,'sine',.05]],build:[[523,.12,'triangle',.12],[659,.12
 function sfx(k){const c=sndCfg();if(c.sfx===false||document.hidden)return;const v=(c.vol??60)/100;(SFX[k]||[]).forEach(([f,d,t,vo,w])=>tone(f,d,t,vo*v,w))}
 // ===== Musique d'ambiance (composée en direct, style médiéval) =====
 const MSC={ion:[0,2,4,5,7,9,11],dor:[0,2,3,5,7,9,10],aeo:[0,2,3,5,7,8,10],mix:[0,2,4,5,7,9,10]};
+const MLOOP={n:'Thème du royaume (boucle d’1 min)',len:57.6,pre:2};
 const MPIECES={
  village:{n:'Village paisible',bpm:84,spb:8,sc:'dor',root:146.83,progA:[0,6,0,3],progB:[3,0,6,0],mel:'flute',acc:'arp',drum:'soft',pad:1},
  taverne:{n:'Taverne',bpm:150,spb:6,sc:'dor',root:146.83,progA:[0,6,5,6],progB:[0,3,6,0],mel:'fiddle',acc:'strum',drum:'dance',pad:0},
@@ -1360,7 +1361,7 @@ const MPIECES={
  veillee:{n:'Veillée au coin du feu',bpm:66,spb:6,sc:'aeo',root:130.81,progA:[0,5,2,6],progB:[5,6,0,0],mel:'flute',acc:'harp',drum:'',pad:1}
 };
 let mus=null;
-function musPiece(){const c=sndCfg(),k=c.mp||'auto';if(MPIECES[k])return k;const h=new Date().getHours();if(typeof xmasOn==='function'&&xmasOn())return'noel';return h>=21||h<7?'veillee':'village'}
+function musPiece(){const c=sndCfg(),k=c.mp||'auto';if(MPIECES[k])return k;return'theme';const h=new Date().getHours();if(typeof xmasOn==='function'&&xmasOn())return'noel';return h>=21||h<7?'veillee':'village'}
 function musBus(a){if(mus&&mus.bus)return;const comp=a.createDynamicsCompressor();comp.threshold.value=-18;comp.ratio.value=4;comp.connect(a.destination);
  const bus=a.createGain(),dry=a.createGain(),wet=a.createGain(),cv=a.createConvolver(),len=Math.floor(a.sampleRate*2.6),ir=a.createBuffer(2,len,a.sampleRate);
  for(let ch=0;ch<2;ch++){const d=ir.getChannelData(ch);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,3)}cv.buffer=ir;dry.gain.value=.8;wet.gain.value=.32;
@@ -1405,11 +1406,19 @@ function musStep(t){const P=MPIECES[mus.k],sd=60/P.bpm/2,spb=P.spb,bar=Math.floo
  // mélodie
  const ph=sec===0?null:sec===1||sec===3?mus.A:sec===2?mus.B:mus.B2;if(ph){const n=(ph[bi]||[]).find(x=>x[0]===s);if(n){const d=n[1]*sd,f=mFreq(P,n[2],P.mel==='bell'?1:0);if(P.mel==='flute')iFlute(f,t,d*.95,.11);else if(P.mel==='fiddle')iFiddle(f,t,d*.9,.07);else iBell(f,t,.09)}}
  mus.step++}
-function musStart(){musStop(true);const c=sndCfg();if(!c.mus)return;const a=ac();if(!a)return;const k=musPiece();mus={k,step:0,next:a.currentTime+.15};musBus(a);musVol();
+let musBuf=null,musBufP=null;
+function musLoad(a){if(musBuf)return Promise.resolve(musBuf);if(!musBufP)musBufP=fetch('musique.mp3').then(r=>{if(!r.ok)throw new Error('absent');return r.arrayBuffer()}).then(b=>new Promise((res,rej)=>a.decodeAudioData(b,res,rej))).then(b=>musBuf=b).catch(e=>{musBufP=null;throw e});return musBufP}
+function musStart(){musStop(true);const c=sndCfg();if(!c.mus)return;const a=ac();if(!a)return;
+ if(musPiece()==='theme'){const g=a.createGain();g.gain.value=0;g.connect(a.destination);const me={k:'theme',bus:g};mus=me;
+  musLoad(a).then(buf=>{if(mus!==me)return;const src=a.createBufferSource();src.buffer=buf;src.loop=true;src.loopStart=MLOOP.pre;src.loopEnd=MLOOP.pre+MLOOP.len;src.connect(g);src.start(a.currentTime+.05,MLOOP.pre);me.src=src;g.gain.setTargetAtTime(document.hidden?0:musVolT(),a.currentTime,.6)}).catch(()=>{if(mus!==me)return;musStop(true);musGen('village')});
+  musT=setInterval(()=>{const cc=sndCfg();if(!cc.mus){musStop();return}if(mus&&mus.src&&AC){const tg=document.hidden?0:musVolT();if(Math.abs((mus.tg??-1)-tg)>.001){mus.tg=tg;mus.bus.gain.setTargetAtTime(tg,AC.currentTime,.4)}}},400);return}
+ musGen(musPiece())}
+function musInfo(){return{k:mus&&mus.k,src:!!(mus&&mus.src),dur:musBuf&&musBuf.duration,ls:mus&&mus.src&&mus.src.loopStart,le:mus&&mus.src&&mus.src.loopEnd,g:mus&&mus.bus&&mus.bus.gain.value}}
+function musGen(k){const a=ac();if(!a)return;mus={k,step:0,next:a.currentTime+.15};musBus(a);musVol();
  musT=setInterval(()=>{const cc=sndCfg();if(!cc.mus){musStop();return}if(!mus||!AC)return;if(document.hidden){mus.next=0;return}const now=AC.currentTime;if(mus.next<now)mus.next=now+.05;const P=MPIECES[mus.k],sd=60/P.bpm/2;while(mus.next<now+.3){musStep(mus.next);mus.next+=sd}},50)}
 function musTest(a,k,T){AC=a;mus={k,step:0};musBus(a);mus.bus.gain.value=musVolT();const sd=60/MPIECES[k].bpm/2;for(let t=.1;t<T-1;t+=sd)musStep(t)}
-function musStop(quick){if(musT){clearInterval(musT);musT=null}if(mus&&mus.bus&&AC){const b=mus.bus;b.gain.cancelScheduledValues(AC.currentTime);b.gain.setTargetAtTime(0,AC.currentTime,quick?.05:.4);setTimeout(()=>{try{b.disconnect()}catch(e){}},quick?400:2500)}mus=null}
-function sndHtml(){const c=sndCfg();return`<div class="card"><h3>🔊 Sons et musique</h3><label class="nwl" style="display:flex;gap:8px;align-items:center"><input type="checkbox" data-snd="sfx" ${c.sfx!==false?'checked':''}> Bruitages (construction, pièces, attaques…)</label><label class="nwl" style="display:flex;gap:8px;align-items:center"><input type="checkbox" data-snd="mus" ${c.mus?'checked':''}> Musique d’ambiance</label><label class="nwl" for="snd_mp">Morceau</label><select id="snd_mp" class="tin"><option value="auto"${!MPIECES[c.mp]?' selected':''}>Automatique (Noël en décembre, Veillée la nuit)</option>${Object.entries(MPIECES).map(([k,p])=>`<option value="${k}"${c.mp===k?' selected':''}>${p.n}</option>`).join('')}</select><p class="mut" style="margin:4px 0 8px;font-size:13px">La musique est composée en direct : la mélodie change à chaque fois.</p><label class="nwl" for="snd_v">Volume</label><input id="snd_v" type="range" min="0" max="100" value="${c.vol??60}" style="width:100%"></div>`}
+function musStop(quick){if(musT){clearInterval(musT);musT=null}if(mus&&mus.bus&&AC){const b=mus.bus,sr=mus.src;if(sr)setTimeout(()=>{try{sr.stop()}catch(e){}},quick?400:2500);b.gain.cancelScheduledValues(AC.currentTime);b.gain.setTargetAtTime(0,AC.currentTime,quick?.05:.4);setTimeout(()=>{try{b.disconnect()}catch(e){}},quick?400:2500)}mus=null}
+function sndHtml(){const c=sndCfg();return`<div class="card"><h3>🔊 Sons et musique</h3><label class="nwl" style="display:flex;gap:8px;align-items:center"><input type="checkbox" data-snd="sfx" ${c.sfx!==false?'checked':''}> Bruitages (construction, pièces, attaques…)</label><label class="nwl" style="display:flex;gap:8px;align-items:center"><input type="checkbox" data-snd="mus" ${c.mus?'checked':''}> Musique d’ambiance</label><label class="nwl" for="snd_mp">Morceau</label><select id="snd_mp" class="tin"><option value="auto"${!MPIECES[c.mp]?' selected':''}>${MLOOP.n}</option>${Object.entries(MPIECES).map(([k,p])=>`<option value="${k}"${c.mp===k?' selected':''}>${p.n}</option>`).join('')}</select><p class="mut" style="margin:4px 0 8px;font-size:13px">Le thème du royaume tourne en boucle sans coupure. Les autres morceaux sont composés en direct : leur mélodie change à chaque fois.</p><label class="nwl" for="snd_v">Volume</label><input id="snd_v" type="range" min="0" max="100" value="${c.vol??60}" style="width:100%"></div>`}
 document.addEventListener('change',e=>{const k=e.target&&e.target.dataset&&e.target.dataset.snd;if(k){sndSet(k,e.target.checked);if(e.target.checked)sfx('click')}if(e.target&&e.target.id==='snd_v'){sndSet('vol',+e.target.value);musVol();sfx('coin')}if(e.target&&e.target.id==='snd_mp'){sndSet('mp',e.target.value);if(sndCfg().mus)musStart()}});
 document.addEventListener('pointerdown',()=>{if(sndCfg().mus&&!musT)musStart()},{once:true});
 // ===== Application installable =====
