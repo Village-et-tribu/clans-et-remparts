@@ -276,7 +276,7 @@ const VV=id=>s.V.find(v=>v.id===id);
 const PL=id=>MY(id)||VV(id);
 const cost=(b,L)=>B[b].c.map((x,i)=>Math.round(x*B[b].f[i]**L));
 const popB=(b,L)=>L>0&&B[b].pb?Math.round(B[b].pb*B[b].pf**(L-1)):0;
-const btime=(w,b,L)=>B[b].t*1.2**L/(1+0.06*(w.lvl.hq-1))*(palHere(w)?1-.03*psk('archi'):1)*(w&&w.bonus==='build'?.8:1);
+const btime=(w,b,L)=>B[b].t*1.2**L/(1+0.06*(w.lvl.hq-1))*(palHere(w)?1-.03*psk('archi'):1)*(w&&w.bonus==='build'?.9:1);
 const prod=L=>L?90*1.163118**(L-1):15;
 const PDAY=7*864e5,premOn=k=>!!(s&&s.prem&&(s.prem[k]||0)>Date.now()),prodR=(w,i)=>prod(w.lvl[RK[i]])*(1+fb(w,'prod')+vBon(w,'prod')(i)+(premOn(RK[i])?.2:0)+(palHere(w)?.02*psk('motiv'):0));
 const capS=w=>Math.round(1000*1.229**(w.lvl.store-1)*(1+vBon(w,'store')));
@@ -302,9 +302,9 @@ function newGame(){const t=now(),r=rng(Math.floor(Math.random()*1e9)),taken=new 
 function migrate(o){if(o.v===1){o.my=[{id:'me',x:5,y:5,name:'Village principal',lvl:{...o.lvl,academy:0},res:o.res,u:{...zeroU(),...o.u},bq:o.bq,rq:o.rq}];o.cur='me';o.mv.forEach(m=>m.from='me');o.inc.forEach(m=>m.to='me');o.V.forEach(v=>v.loy=100);o.ai.forEach(a=>a.dead=false);['lvl','res','u','bq','rq'].forEach(k=>delete o[k]);o.v=2}return o}
 
 let G=1;const growth=()=>Math.min(6,1+pts()/2500);
-const BON={res:{n:'30 % de ressources en plus (toutes les ressources)'},wood:{n:'100 % de bois en plus'},clay:{n:'100 % d’argile en plus'},iron:{n:'100 % de fer en plus'},farm:{n:'10 % de population en plus'},store:{n:'50 % de capacité d’entrepôt en plus'},build:{n:'Constructions 20 % plus rapides'}},BONK=Object.keys(BON);
+const BON={res:{n:'10 % de ressources en plus (toutes les ressources)'},wood:{n:'20 % de bois en plus'},clay:{n:'20 % d’argile en plus'},iron:{n:'20 % de fer en plus'},farm:{n:'10 % de population en plus'},store:{n:'20 % de capacité d’entrepôt en plus'},build:{n:'Constructions 10 % plus rapides'}},BONK=Object.keys(BON);
 function barbBon(v){if(!v)return null;if(v.bonus!==undefined)return v.bonus;let n=7;for(const c of String(v.id)+'|'+v.x+'|'+v.y+'|'+v.name)n=(n*131+c.charCodeAt(0))%100003;v.bonus=String(v.id)[0]==='A'?null:(n%100<12?BONK[(n>>3)%BONK.length]:null);return v.bonus}
-const vBon=(w,k)=>w&&w.bonus?(k==='prod'?(i=>w.bonus==='res'?.3:w.bonus===RK[i]?1:0):k==='farm'?(w.bonus==='farm'?.1:0):k==='store'?(w.bonus==='store'?.5:0):0):(k==='prod'?()=>0:0);
+const vBon=(w,k)=>w&&w.bonus?(k==='prod'?(i=>w.bonus==='res'?.1:w.bonus===RK[i]?.2:0):k==='farm'?(w.bonus==='farm'?.1:0):k==='store'?(w.bonus==='store'?.2:0):0):(k==='prod'?()=>0:0);
 const barbP=v=>{if(v.ap!=null)return v.ap;if(v.gr==null){let n=0;for(const c of String(v.id))n=(n*31+c.charCodeAt(0))%997;v.gr=0.6+(n%80)/100}const ageH=Math.max(0,(s.t-(v.t0!=null?v.t0:s.t0))/3600);return Math.round(Math.min(12000,60+ageH*1.2*v.gr,60+Math.max(0,pts()-60)*0.4*v.gr))};
 const barbK=v=>barbP(v)/45;
 function maxTr(v){if(v.au)return{...v.au};if(v.type!=='ai'){const g=barbK(v)**1.2;return{spear:4*g,sword:2*g,axe:barbP(v)>600?1.5*g:0}}const g=v.type==='ai'?Math.min(4,1+(s.t-s.t0)/60/40):G,o={};for(const k in v.base)o[k]=v.base[k]*g;return o}
